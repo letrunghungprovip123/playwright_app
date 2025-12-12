@@ -1,0 +1,57 @@
+
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: postgres_db
+    restart: always
+    environment:
+      POSTGRES_USER: automation
+      POSTGRES_PASSWORD: automation123
+      POSTGRES_DB: automation_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - automation_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U automation"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    container_name: automation_backend
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    restart: always
+    env_file:
+      - ./Backend/.env   # hoặc .env tuỳ nơi bạn đặt
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    networks:
+      - automation_net
+
+
+  frontend:
+    container_name: automation_frontend
+    build:
+      context: ./vue-tailwind-admin-dashboard-main   # ⚠ ĐỔI theo tên folder FE của bạn
+      dockerfile: Dockerfile
+    ports:
+      - "8080:80"
+    restart: always
+    networks:
+      - automation_net
+
+networks:
+  automation_net:
+    driver: bridge
+
+volumes:
+  postgres_data:

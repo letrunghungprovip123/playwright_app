@@ -1,0 +1,215 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model run_logs {
+  id          BigInt    @id @default(autoincrement())
+  task_run_id BigInt
+  level       String
+  message     String
+  context     Json      @default("{}")
+  logged_at   DateTime  @default(now()) @db.Timestamptz(6)
+  task_runs   task_runs @relation(fields: [task_run_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model scraped_items {
+  id           BigInt    @id @default(autoincrement())
+  task_run_id  BigInt
+  external_id  String?
+  title        String?
+  description  String?
+  url          String?
+  image_url    String?
+  price        Decimal?  @db.Decimal(18, 2)
+  currency     String?   @db.VarChar(3)
+  rating       Decimal?  @db.Decimal(3, 2)
+  position     Int?
+  extra        Json      @default("{}")
+  collected_at DateTime  @default(now()) @db.Timestamptz(6)
+  task_runs    task_runs @relation(fields: [task_run_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([task_run_id], map: "idx_scraped_items_task_run_id")
+  @@index([url], map: "idx_scraped_items_url")
+}
+
+model site_credentials {
+  id                 BigInt       @id @default(autoincrement())
+  target_site_id     BigInt
+  label              String
+  username           String
+  password_encrypted String
+  is_active          Boolean      @default(true)
+  note               String?
+  created_at         DateTime     @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime     @default(now()) @db.Timestamptz(6)
+  target_sites       target_sites @relation(fields: [target_site_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tasks              tasks[]
+   login_attempts     login_attempts[] 
+}
+
+model target_sites {
+  id                     BigInt      @id @default(autoincrement())
+  name                   String
+  base_url               String
+  description            String?
+  default_login_required Boolean     @default(false)
+
+  // 🔐 Login selectors
+  login_url String?  
+  login_username_selector String?
+  login_password_selector String?
+  login_submit_selector   String?
+  login_success_selector  String?
+
+  // 🛒 Scraping selectors
+  item_selector          String?
+  title_selector         String?
+  image_selector         String?
+  price_selector         String?
+  description_selector   String?
+  rating_selector        String?
+
+  created_by_id          BigInt?
+  created_at             DateTime    @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime    @default(now()) @db.Timestamptz(6)
+
+  site_credentials       site_credentials[]
+  users                  users?      @relation(fields: [created_by_id], references: [id])
+  tasks                  tasks[]
+}
+
+model task_params {
+  id         BigInt   @id @default(autoincrement())
+  task_id    BigInt
+  key        String
+  value      String
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  tasks      tasks    @relation(fields: [task_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([task_id, key])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model task_run_files {
+  id              BigInt    @id @default(autoincrement())
+  task_run_id     BigInt
+  file_type       String
+  label           String?
+  storage_path    String
+  mime_type       String?
+  file_size_bytes BigInt?
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  task_runs       task_runs @relation(fields: [task_run_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([task_run_id], map: "idx_task_run_files_task_run_id")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model task_runs {
+  id              BigInt            @id @default(autoincrement())
+  task_id         BigInt
+  status          String
+  environment     String?
+  started_at      DateTime          @default(now()) @db.Timestamptz(6)
+  finished_at     DateTime?         @db.Timestamptz(6)
+  duration_ms     Int?
+  triggered_by_id BigInt?
+  error_message   String?
+  created_at      DateTime          @default(now()) @db.Timestamptz(6)
+  run_logs        run_logs[]
+  scraped_items   scraped_items[]
+  task_run_files  task_run_files[]
+  tasks           tasks             @relation(fields: [task_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users           users?            @relation(fields: [triggered_by_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  test_assertions test_assertions[]
+  login_attempts login_attempts[]
+
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tasks {
+  id                 BigInt            @id @default(autoincrement())
+  name               String
+  task_type          String
+  target_site_id     BigInt
+  start_url          String
+  description        String?
+  is_active          Boolean           @default(true)
+  schedule_cron      String?
+  max_items          Int?
+  login_required     Boolean           @default(false)
+  site_credential_id BigInt?
+  created_by_id      BigInt
+  created_at         DateTime          @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime          @default(now()) @db.Timestamptz(6)
+  task_params        task_params[]
+  task_runs          task_runs[]
+  task_assertions  task_assertions[] 
+
+  users              users             @relation(fields: [created_by_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  site_credentials   site_credentials? @relation(fields: [site_credential_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  target_sites       target_sites      @relation(fields: [target_site_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model test_assertions {
+  id             BigInt    @id @default(autoincrement())
+  task_run_id    BigInt
+  name           String
+  passed         Boolean
+  expected_value String?
+  actual_value   String?
+  message        String?
+  asserted_at    DateTime  @default(now()) @db.Timestamptz(6)
+  task_runs      task_runs @relation(fields: [task_run_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model users {
+  id            BigInt         @id @default(autoincrement())
+  email         String         @unique
+  password_hash String
+  full_name     String
+  role          String
+  is_active     Boolean        @default(true)
+  created_at    DateTime       @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime       @default(now()) @db.Timestamptz(6)
+  target_sites  target_sites[]
+  task_runs     task_runs[]
+  tasks         tasks[]
+}
+
+
+
+model task_assertions {
+  id        BigInt   @id @default(autoincrement())
+  task_id   BigInt
+  type      String   // TITLE_CONTAINS, ELEMENT_EXISTS, TEXT_EQUALS
+  selector  String?  // CSS selector nếu cần
+  expected  String?  // Expected text/value
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  tasks tasks @relation(fields: [task_id], references: [id], onDelete: Cascade)
+}
+
+
+
+model login_attempts {
+  id            BigInt    @id @default(autoincrement())
+  task_run_id   BigInt
+  site_credential_id BigInt?
+  username      String?
+  status        String     // SUCCESS | FAILED
+  error_message String?
+  attempted_at  DateTime   @default(now()) @db.Timestamptz(6)
+
+  task_run      task_runs  @relation(fields: [task_run_id], references: [id], onDelete: Cascade)
+  credential    site_credentials? @relation(fields: [site_credential_id], references: [id])
+  
+  @@index([task_run_id])
+  @@index([site_credential_id])
+}

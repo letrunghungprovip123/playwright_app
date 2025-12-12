@@ -1,0 +1,75 @@
+# ===========================================
+# 🔥 GENERAL
+# ===========================================
+.git
+.gitignore
+Dockerfile
+docker-compose.yml
+.dockerignore
+.env
+.env.*
+
+
+# ===========================================
+# 🔥 NODE / YARN / NPM FILES
+# ===========================================
+node_modules
+npm-debug.log
+yarn-error.log
+pnpm-debug.log
+*.tsbuildinfo
+
+
+# ===========================================
+# 🔥 VITE + FRONTEND BUILD
+# ===========================================
+dist
+.cache
+.vite
+
+
+# ===========================================
+# 🔥 NESTJS BACKEND BUILD
+# ===========================================
+dist/
+coverage/
+tmp/
+temp/
+
+
+# ===========================================
+# 🔥 TYPESCRIPT
+# ===========================================
+tsconfig.tsbuildinfo
+
+
+# ===========================================
+# 🔥 PRISMA
+# ===========================================
+prisma/migrations/*/logs
+prisma/migrations/_journal.json
+
+
+# ===========================================
+# 🔥 EDITOR & SYSTEM FILES
+# ===========================================
+.vscode
+.idea
+*.swp
+*.swo
+*.DS_Store
+Thumbs.db
+
+
+# ===========================================
+# 🔥 TEST FILES
+# ===========================================
+test/
+tests/
+*.spec.ts
+*.test.ts
+coverage/
+jest.config.js
+jest.config.ts
+test-results/
+playwright-report/
